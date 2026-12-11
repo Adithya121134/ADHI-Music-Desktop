@@ -3,6 +3,8 @@
 build/
 dist/
 logs/
+resources/windows-amd64/bin/
+resources/windows-amd64/licenses/
 *.exe
 *.dll
 *.test

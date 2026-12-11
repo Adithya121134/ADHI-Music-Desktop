@@ -385,7 +385,7 @@ func (a *app) saveLastFMCredentials() {
 	}
 	credStore := s.credStore
 	if credStore.Path == "" {
-		s.credErr = "Echo Music could not keep the Last.fm API credentials safely."
+		s.credErr = "ADHI Music could not keep the Last.fm API credentials safely."
 		return
 	}
 	payload, err := json.Marshal(lastFMCredentials{APIKey: key, Secret: secret})
@@ -401,7 +401,7 @@ func (a *app) saveLastFMCredentials() {
 		s.credSaving = false
 		if err != nil {
 			log.Printf("last.fm: saving API credentials: %v", err)
-			s.credErr = "Echo Music could not keep the Last.fm API credentials safely."
+			s.credErr = "ADHI Music could not keep the Last.fm API credentials safely."
 			return
 		}
 		s.connect.stop()
@@ -447,7 +447,7 @@ func (a *app) clearLastFMCredentials() {
 		s.credSaving = false
 		if err != nil {
 			log.Printf("last.fm: removing saved API credentials: %v", err)
-			s.credErr = "Echo Music could not remove the saved Last.fm API credentials."
+			s.credErr = "ADHI Music could not remove the saved Last.fm API credentials."
 			return
 		}
 		s.connect.stop()

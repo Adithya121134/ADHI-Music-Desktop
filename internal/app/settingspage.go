@@ -551,7 +551,7 @@ func (a *app) playbackCacheCard(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	a.settingsCard(c, "Playback cache", m3.IconFolder, func() {
 		ui.Column(c).Gap(12).Children(func() {
-			settingLabel(c, "Keep recent songs", "Enter any non-negative whole number and press Enter to apply. Set 0 to turn the cache off. Older songs are removed first; each is kept in the format YouTube serves it, in a private Echo Music cache folder.")
+			settingLabel(c, "Keep recent songs", "Enter any non-negative whole number and press Enter to apply. Set 0 to turn the cache off. Older songs are removed first; each is kept in the format YouTube serves it, in a private ADHI Music cache folder.")
 			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 				input := ui.TextInputBase(c.Key("audio-cache-limit"), &a.cacheSongsText).
 					Width(128).Height(48).Shrink(0).Padding(12).Radius(m3.Medium).Background(sc.SurfaceContainerHigh).
@@ -572,8 +572,8 @@ func (a *app) playbackCacheCard(c *ui.Context) {
 			settingLabel(c, "Cache folder", "ADHI Music creates a private ‘ADHI Music Audio Cache’ folder inside this location. Changing folders removes the songs ADHI Music cached in the old one.")
 			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 				location := a.cacheDirectoryText
-				if location == "" {
-					location = "Default app cache folder"
+				if location == "" || isDefaultCacheRoot(location) {
+					location = "Default ADHI Music cache"
 				}
 				m3.Text(c, m3.BodyMedium, location).TextColor(sc.OnSurfaceVariant).MinWidth(0).Grow(1).SingleLine()
 				if m3.IconButton(c, m3.IconButtonSpec{Icon: m3.IconFolder, Label: "Choose cache folder", Kind: m3.OutlinedIcon, Size: m3.Small40, Key: "audio-cache-folder"}).Clicked() {
@@ -906,6 +906,14 @@ func (a *app) accountCard(c *ui.Context) {
 			m3.Text(c, m3.BodyMedium, s.err).TextColor(sc.Error).MaxLines(3)
 		}
 	})
+}
+
+func isDefaultCacheRoot(path string) bool {
+	if path == "" {
+		return true
+	}
+	defaultRoot, err := mygo.App.Path(mygo.PathCache)
+	return err == nil && defaultRoot != "" && filepath.Clean(path) == filepath.Clean(defaultRoot)
 }
 
 func (a *app) chooseAudioCacheDirectory() {

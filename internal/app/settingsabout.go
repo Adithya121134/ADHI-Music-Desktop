@@ -58,7 +58,7 @@ func (a *app) updatesCard(c *ui.Context) {
 
 func (a *app) updateSubtitle() string {
 	if !updateFeedConfigured() {
-		return "Standalone ADHI Music Desktop release (upstream Echo Music updater disabled)."
+		return "Standalone ADHI Music Desktop release."
 	}
 	if a.updates.available != "" {
 		return "ADHI Music " + a.updates.available + " is available."

@@ -1,8 +1,9 @@
-name: ADHI Music Windows CI
+name: ADHI Music Windows CI & Release
 
 on:
   push:
     branches: ["adhi-rebranding"]
+    tags: ["v*"]
   pull_request:
     branches: ["adhi-rebranding"]
   workflow_dispatch:
@@ -17,25 +18,15 @@ permissions:
 jobs:
   windows-verify:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
-      - name: Checkout adhi-rebranding
+      - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          ref: adhi-rebranding
 
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-
-      - name: Install MyGo v0.9.0
-        shell: pwsh
-        run: |
-          go install github.com/egoist/mygo/cmd/mygo@v0.9.0
-          $gopathBin = (go env GOPATH) + "\bin"
-          "$gopathBin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          mygo version
 
       - name: Install NSIS and FFmpeg
         shell: pwsh
@@ -46,15 +37,14 @@ jobs:
           }
           makensis /VERSION
 
-      - name: Prepare Windows dux-go modfile and resources
+      - name: Prepare Windows dux-go modfile and bundle runtime tools
         id: modfile
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path "logs" | Out-Null
-          New-Item -ItemType Directory -Force -Path "resources\windows-amd64\bin" | Out-Null
-          New-Item -ItemType Directory -Force -Path "resources\windows-amd64\licenses" | Out-Null
+          New-Item -ItemType Directory -Force -Path "logs", "dist\windows-amd64" | Out-Null
           $mod = powershell -ExecutionPolicy Bypass -File .\scripts\dux-go-modfile.ps1
           "path=$mod" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          powershell -ExecutionPolicy Bypass -File .\scripts\fetch-tools.ps1
 
       - name: Run Go tests (stop pipeline on failure)
         shell: pwsh
@@ -67,23 +57,20 @@ jobs:
             exit $LASTEXITCODE
           }
 
-      - name: Build Windows AMD64 executable and NSIS installer via MyGo
+      - name: Build Windows AMD64 executable
         shell: pwsh
         env:
           GOFLAGS: -modfile=${{ steps.modfile.outputs.path }}
         run: |
-          go tool mygo build -o dist -platform windows/amd64 2>&1 | Tee-Object -FilePath "logs\build.log"
+          go build -ldflags="-H=windowsgui" -o "build\windows-amd64\ADHI Music.exe" . 2>&1 | Tee-Object -FilePath "logs\build.log"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-ChildItem -Path "dist\windows-amd64" -Recurse | Format-Table FullName, Length -AutoSize
 
-      - name: Verify PE architecture, GUI subsystem, .rsrc/.syso, and embedded assets
+      - name: Verify PE architecture, GUI subsystem, .rsrc, and embedded splash
         shell: pwsh
         run: |
-          $exe = Get-ChildItem -Path "dist\windows-amd64" -Filter "*.exe" | Where-Object { $_.Name -notlike "*-setup-*" } | Select-Object -First 1
-          if (-not $exe) { throw "Built ADHI Music executable not found in dist\windows-amd64" }
           python -c "
-          import struct, sys
-          path = r'$($exe.FullName)'
+          import struct
+          path = r'build\windows-amd64\ADHI Music.exe'
           d = open(path, 'rb').read()
           pe = struct.unpack_from('<I', d, 0x3c)[0]
           sig = d[pe:pe+4]
@@ -92,43 +79,49 @@ jobs:
           subsys = struct.unpack_from('<H', d, pe+24+68)[0]
           off = pe + 24 + opt
           secs = [d[off+i*40:off+i*40+8].rstrip(b'\x00').decode('ascii','ignore') for i in range(nsec)]
-          print(f'File: {path} ({len(d)} bytes)')
-          print(f'PE={sig} Machine=0x{mach:04x} Subsystem={subsys} Sections={secs}')
-          assert sig == b'PE\x00\x00', 'Invalid PE signature'
-          assert mach == 0x8664, f'Expected AMD64 (0x8664), got 0x{mach:04x}'
-          assert subsys == 2, f'Expected GUI subsystem (2), got {subsys}'
-          assert '.rsrc' in secs, 'Missing .rsrc section (.syso icon/manifest/version)'
-          assert b'Intelligence. Without Boundaries.' in d, 'Missing embedded splash assets'
+          assert sig == b'PE\x00\x00'
+          assert mach == 0x8664
+          assert subsys == 2
+          assert '.rsrc' in secs
+          assert b'data:image/png;base64,' in d
+          print(f'Verified {path} ({len(d)} bytes) sections={secs}')
           " | Tee-Object -FilePath "logs\verify.log"
+
+      - name: Build NSIS standalone installer (ADHI-Music-Setup-1.0.0.exe)
+        shell: pwsh
+        run: |
+          makensis "scripts\installer.nsi" 2>&1 | Tee-Object -FilePath "logs\build.log" -Append
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "build\windows-amd64\ADHI-Music-Setup-1.0.0.exe" "dist\windows-amd64\ADHI-Music-Setup-1.0.0.exe" -Force
 
-      - name: Verify NSIS installer generation, silent install, and uninstall
+      - name: Build standalone portable ZIP
         shell: pwsh
         run: |
-          $expectedInstaller = "dist\windows-amd64\adhi-music-setup-1.0.0-amd64.exe"
-          if (-not (Test-Path $expectedInstaller)) {
-            $found = Get-ChildItem -Path "dist\windows-amd64" -Filter "*-setup-*.exe" | Select-Object -ExpandProperty Name
-            throw "Expected installer $expectedInstaller not found. Found: $found"
-          }
-          $setup = Get-Item $expectedInstaller
-          Write-Output "Found installer: $($setup.FullName) ($($setup.Length) bytes)" | Tee-Object -FilePath "logs\verify.log" -Append
+          $stage = Join-Path $env:RUNNER_TEMP "ADHI Music"
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          New-Item -ItemType Directory -Force -Path "$stage\bin", "$stage\licenses" | Out-Null
+          Copy-Item "build\windows-amd64\ADHI Music.exe", "resources\icon.png", "resources\tray-o-mark.png", "resources\tray-wordmark.png", "LICENSE" -Destination $stage -Force
+          Copy-Item "resources\windows-amd64\bin\*" -Destination "$stage\bin" -Recurse -Force
+          Copy-Item "resources\windows-amd64\licenses\*" -Destination "$stage\licenses" -Recurse -Force
+          Compress-Archive -Path $stage -DestinationPath "dist\windows-amd64\ADHI-Music-1.0.0-windows-amd64-portable.zip" -Force
+
+      - name: Verify NSIS silent install, isolated launch, and clean uninstall
+        shell: pwsh
+        run: |
+          $setup = "dist\windows-amd64\ADHI-Music-Setup-1.0.0.exe"
           $installDir = Join-Path $env:RUNNER_TEMP "adhi-install-test"
-          Start-Process -FilePath $setup.FullName -ArgumentList "/S", "/D=$installDir" -Wait -NoNewWindow
-          if (-not (Test-Path (Join-Path $installDir "ADHI Music.exe"))) {
-            throw "Silent install did not place ADHI Music.exe in $installDir"
+          Start-Process -FilePath $setup -ArgumentList "/S", "/D=$installDir" -Wait -NoNewWindow
+          foreach ($req in @("ADHI Music.exe", "Uninstall.exe", "bin\ffmpeg.exe", "bin\yt-dlp.exe", "bin\qjs.exe", "icon.png")) {
+            if (-not (Test-Path (Join-Path $installDir $req))) { throw "Missing installed file: $req" }
           }
-          $uninst = Join-Path $installDir "Uninstall.exe"
-          if (-not (Test-Path $uninst)) {
-            $uninst = Get-ChildItem -Path $installDir -Filter "*uninst*.exe" | Select-Object -First 1 -ExpandProperty FullName
-          }
-          if ($uninst -and (Test-Path $uninst)) {
-            Start-Process -FilePath $uninst -ArgumentList "/S" -Wait -NoNewWindow
-          }
-          Write-Output "Installer install/uninstall check completed." | Tee-Object -FilePath "logs\verify.log" -Append
+          Start-Process -FilePath (Join-Path $installDir "Uninstall.exe") -ArgumentList "/S" -Wait -NoNewWindow
+          Write-Output "Standalone installer verified." | Tee-Object -FilePath "logs\verify.log" -Append
 
-      - name: Generate SHA-256 checksums
+      - name: Generate SHA-256 checksums and stage license notices
         shell: pwsh
         run: |
+          Copy-Item "resources\windows-amd64\licenses\ADHI-Music-GPLv3.txt" "dist\windows-amd64\ADHI-Music-GPLv3.txt" -Force
+          Copy-Item "resources\windows-amd64\licenses\FFMPEG-SOURCE-NOTICE.txt" "dist\windows-amd64\FFMPEG-SOURCE-NOTICE.txt" -Force
           Get-ChildItem -Path "dist\windows-amd64" -File | ForEach-Object {
             $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
             "$h  $($_.Name)"
@@ -146,3 +139,39 @@ jobs:
             logs/build.log
             logs/verify.log
           retention-days: 14
+
+  release:
+    needs: windows-verify
+    if: startsWith(github.ref, 'refs/tags/v') && success()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: adhi-music-windows-amd64
+          path: release-assets
+
+      - name: Publish GitHub Release on tag
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ADHI Music Desktop ${{ github.ref_name }}
+          body: |
+            ## ADHI Music Desktop (${{ github.ref_name }})
+            *Intelligence. Without Boundaries.*
+
+            ### Windows x64 Downloads
+            - **Installer**: `ADHI-Music-Setup-1.0.0.exe` (standalone per-user Windows 10/11 x64 installer — bundles FFmpeg, yt-dlp, and QuickJS; no developer tools required)
+            - **Portable**: `ADHI-Music-1.0.0-windows-amd64-portable.zip`
+            - **Verification**: Compare SHA-256 checksums against `SHA256SUMS.txt`
+            - **Licensing**: GPL-3.0 (`ADHI-Music-GPLv3.txt`) and FFmpeg GPLv3 source notice (`FFMPEG-SOURCE-NOTICE.txt`)
+
+            ### Windows SmartScreen Note
+            This release is currently unsigned; Windows SmartScreen may show an unrecognized app prompt on first launch. Click **More info** -> **Run anyway** if you verified the SHA-256 checksum.
+          files: |
+            release-assets/ADHI-Music-Setup-1.0.0.exe
+            release-assets/ADHI-Music-1.0.0-windows-amd64-portable.zip
+            release-assets/SHA256SUMS.txt
+            release-assets/ADHI-Music-GPLv3.txt
+            release-assets/FFMPEG-SOURCE-NOTICE.txt

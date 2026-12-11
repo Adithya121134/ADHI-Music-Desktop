@@ -224,6 +224,9 @@ func (a *app) setup() {
 	a.loadEQ()
 	a.applyAudioSettings()
 	a.applyCrossfade()
+	if cacheRoot, err := mygo.App.Path(mygo.PathCache); err == nil {
+		migrateLegacyCacheDirs(cacheRoot)
+	}
 	a.openAudioCache()
 	a.openArtworkCache()
 }

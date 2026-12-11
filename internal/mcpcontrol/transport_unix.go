@@ -37,7 +37,7 @@ func endpoint() (string, error) {
 	}
 	path := socket(base)
 	if len(path) >= 104 {
-		return "", errors.New("use a shorter XDG_RUNTIME_DIR; the Echo Music socket path is too long")
+		return "", errors.New("use a shorter XDG_RUNTIME_DIR; the ADHI Music socket path is too long")
 	}
 	return path, nil
 }
@@ -80,16 +80,16 @@ func listen(ctx context.Context) (net.Listener, error) {
 
 func bind(ctx context.Context, path string, lock *os.File) (net.Listener, error) {
 	if err := unix.Flock(int(lock.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
-		return nil, fmt.Errorf("could not lock the Echo Music socket: %w", err)
+		return nil, fmt.Errorf("could not lock the ADHI Music socket: %w", err)
 	}
 	if info, err := os.Lstat(path); err == nil {
 		if info.Mode()&os.ModeSocket == 0 {
-			return nil, errors.New("the Echo Music socket path is occupied by another file")
+			return nil, errors.New("the ADHI Music socket path is occupied by another file")
 		}
 		conn, err := (&net.Dialer{Timeout: 100 * time.Millisecond}).DialContext(ctx, "unix", path)
 		if err == nil {
 			_ = conn.Close()
-			return nil, errors.New("another Echo Music instance is already listening")
+			return nil, errors.New("another ADHI Music instance is already listening")
 		}
 		if !errors.Is(err, unix.ECONNREFUSED) {
 			return nil, err
@@ -117,7 +117,7 @@ func verifySocketPath(path string, mode int) error {
 		return err
 	}
 	if info.Uid != uint32(os.Getuid()) || int(info.Mode)&(unix.S_IFMT|0o7777) != mode {
-		return fmt.Errorf("the Echo Music socket path must belong to your user and have mode %04o: %s", mode&0o7777, path)
+		return fmt.Errorf("the ADHI Music socket path must belong to your user and have mode %04o: %s", mode&0o7777, path)
 	}
 	return nil
 }
@@ -160,7 +160,7 @@ func (l *lockedListener) Accept() (net.Conn, error) {
 func verifyPeer(conn net.Conn) error {
 	socket, ok := conn.(*net.UnixConn)
 	if !ok {
-		return errors.New("expected a Echo Music Unix socket")
+		return errors.New("expected an ADHI Music Unix socket")
 	}
 	raw, err := socket.SyscallConn()
 	if err != nil {
@@ -177,7 +177,7 @@ func verifyPeer(conn net.Conn) error {
 		return peerErr
 	}
 	if uid != uint32(os.Getuid()) {
-		return errors.New("the Echo Music socket peer must be your user")
+		return errors.New("the ADHI Music socket peer must be your user")
 	}
 	return nil
 }

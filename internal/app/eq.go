@@ -31,7 +31,7 @@ var eqPresetGroups = []struct {
 	title   string
 	presets []eqPreset
 }{
-	{"Echo Signature", []eqPreset{
+	{"ADHI Signature", []eqPreset{
 		{"Flat", []float64{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
 		{"Signature", []float64{3, 2, 1, 0, -0.4, 0, 1.6, 3, 4, 3}},
 		{"Acoustic", []float64{3, 3, 1, 1.5, 2, 1.5, 2.5, 3.5, 3, 1.5}},
