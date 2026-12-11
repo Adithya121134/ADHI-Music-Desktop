@@ -19,7 +19,7 @@ func feedCachePath(path string) string {
 		name = "home"
 	}
 	name = strings.ReplaceAll(name, "/", "_")
-	return filepath.Join(dir, "Echo Music", "feeds", name+".json")
+	return filepath.Join(dir, "ADHI Music", "feeds", name+".json")
 }
 
 func isCachedFeedRoute(id routeID) bool {

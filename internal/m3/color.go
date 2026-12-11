@@ -263,6 +263,50 @@ func NewScheme(p Palettes, dark bool) Scheme {
 	return s
 }
 
+// applyADHIBrandScheme applies ADHI MUSIC's signature Obsidian Black, Carbon Black,
+// Royal Gold, Champagne Gold, Platinum Silver, and Pearl White dark palette.
+func applyADHIBrandScheme(s *Scheme) {
+	obsidian := ui.Hex("#080808")
+	carbon := ui.Hex("#121212")
+	royalGold := ui.Hex("#D4AF37")
+	champagneGold := ui.Hex("#F5D76E")
+	platinum := ui.Hex("#B8B8B8")
+	pearl := ui.Hex("#F5F5F5")
+
+	s.Primary = royalGold
+	s.OnPrimary = obsidian
+	s.PrimaryContainer = ui.Hex("#261F0B")
+	s.OnPrimaryContainer = champagneGold
+
+	s.Secondary = champagneGold
+	s.OnSecondary = obsidian
+	s.SecondaryContainer = ui.Hex("#1E1B12")
+	s.OnSecondaryContainer = pearl
+
+	s.Tertiary = platinum
+	s.OnTertiary = obsidian
+	s.TertiaryContainer = ui.Hex("#1F1F1F")
+	s.OnTertiaryContainer = pearl
+
+	s.Surface = obsidian
+	s.SurfaceDim = obsidian
+	s.SurfaceBright = ui.Hex("#1C1C1C")
+	s.SurfaceContainerLowest = obsidian
+	s.SurfaceContainerLow = carbon
+	s.SurfaceContainer = carbon
+	s.SurfaceContainerHigh = ui.Hex("#181818")
+	s.SurfaceContainerHighest = ui.Hex("#202020")
+
+	s.OnSurface = pearl
+	s.OnSurfaceVariant = platinum
+	s.Outline = platinum.Alpha(0.45)
+	s.OutlineVariant = platinum.Alpha(0.20)
+
+	s.InverseSurface = pearl
+	s.InverseOnSurface = obsidian
+	s.InversePrimary = royalGold
+}
+
 func Layer(base, over ui.Color, opacity float32) ui.Color {
 	return over.Alpha(opacity).Over(base)
 }

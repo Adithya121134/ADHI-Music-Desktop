@@ -28,6 +28,10 @@ func Tool(name string) (string, error) {
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
+	if path, err := exec.LookPath(name); err == nil {
+		return path, nil
+	}
+	ExtendPath()
 	return exec.LookPath(name)
 }
 

@@ -64,7 +64,7 @@ func New(controls Controls) (Session, error) {
 		return closeOnError(fmt.Errorf("request MPRIS bus name: %w", err))
 	}
 	if reply != dbus.RequestNameReplyPrimaryOwner {
-		return closeOnError(errors.New("another Echo Music instance already owns the MPRIS bus name"))
+		return closeOnError(errors.New("another ADHI Music instance already owns the MPRIS bus name"))
 	}
 
 	s := &linuxSession{conn: conn, busName: name}
@@ -135,8 +135,8 @@ func propertyMap(controls Controls) prop.Map {
 			"CanQuit":             {Value: false, Emit: prop.EmitConst},
 			"CanRaise":            {Value: false, Emit: prop.EmitConst},
 			"HasTrackList":        {Value: false, Emit: prop.EmitConst},
-			"Identity":            {Value: "Echo Music", Emit: prop.EmitConst},
-			"DesktopEntry":        {Value: "echomusic", Emit: prop.EmitConst},
+			"Identity":            {Value: "ADHI Music", Emit: prop.EmitConst},
+			"DesktopEntry":        {Value: "adhimusic", Emit: prop.EmitConst},
 			"SupportedUriSchemes": {Value: []string{}, Emit: prop.EmitConst},
 			"SupportedMimeTypes":  {Value: []string{}, Emit: prop.EmitConst},
 		},

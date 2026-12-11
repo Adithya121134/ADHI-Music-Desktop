@@ -16,10 +16,14 @@ import (
 )
 
 const (
-	updateDownloadURL      = "https://desktop.echomusic.fun/update"
-	githubLatestReleaseURL = "https://api.github.com/repos/EchoMusicApp/Desktop/releases/latest"
+	updateDownloadURL      = ""
+	githubLatestReleaseURL = ""
 	updateCheckTimeout     = 10 * time.Second
 )
+
+func updateFeedConfigured() bool {
+	return githubLatestReleaseURL != ""
+}
 
 type updateState struct {
 	check       task
@@ -33,7 +37,7 @@ func currentAppVersion() string {
 	if v := strings.TrimSpace(mygo.App.Version()); v != "" {
 		return v
 	}
-	return "1.1.0"
+	return "1.0.0"
 }
 
 func (a *app) autoCheckUpdatesOn() bool {
@@ -48,6 +52,12 @@ func (a *app) setAutoCheckUpdates(on bool) {
 
 func (a *app) checkForUpdates(manual bool) {
 	a.updates.checkedOnce = true
+	if !updateFeedConfigured() {
+		if manual {
+			a.notice = "ADHI Music is up to date."
+		}
+		return
+	}
 	if a.updates.check.busy() {
 		return
 	}
@@ -70,7 +80,7 @@ func (a *app) checkForUpdates(manual bool) {
 		}
 		a.updates.available = ""
 		if manual {
-			a.notice = "Echo Music is up to date."
+			a.notice = "ADHI Music is up to date."
 		}
 	})
 }
@@ -81,7 +91,7 @@ func fetchLatestReleaseTag(ctx context.Context, url string) (string, error) {
 		return "", err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "Echo-Music-Desktop")
+	req.Header.Set("User-Agent", "ADHI-Music-Desktop")
 	resp, err := (&http.Client{Timeout: updateCheckTimeout}).Do(req)
 	if err != nil {
 		return "", err
@@ -144,7 +154,7 @@ func (a *app) updateDialog(c *ui.Context) {
 			m3.EmphasizedText(c, m3.HeadlineSmall, "Update available").TextColor(sc.OnSurface)
 		})
 		m3.Text(c, m3.BodyMedium, fmt.Sprintf(
-			"Echo Music %s is available (you are on %s). Visit desktop.echomusic.fun/update to download the latest version.",
+			"ADHI Music %s is available (you are on %s).",
 			a.updates.available, currentAppVersion(),
 		)).TextColor(sc.OnSurfaceVariant).LineHeight(1.45)
 		ui.Row(c).FillWidth().Justify(ui.End).Gap(8).Children(func() {

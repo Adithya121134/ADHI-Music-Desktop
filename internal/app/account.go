@@ -162,12 +162,12 @@ func (s *accountState) openSession(ctx context.Context, cookie string, from sess
 		if details == nil || details.Name == "" && details.ChannelID == "" {
 			return nil, fmt.Errorf("YouTube returned no account name or channel for Google account %d: %w", from.accountIndex, errSessionGone)
 		}
-		if from.email != "" {
+		if from.verifyEmail && from.email != "" {
 			if details.Email == "" {
-				return nil, errors.New("YouTube returned no email address for the selected Google account; Echo Music could not verify your selection")
+				return nil, errors.New("YouTube returned no email address for the selected Google account; ADHI Music could not verify your selection")
 			}
 			if !strings.EqualFold(details.Email, from.email) {
-				return nil, errors.New("YouTube returned a different Google account than the one you selected; Echo Music did not save the session")
+				return nil, errors.New("YouTube returned a different Google account than the one you selected; ADHI Music did not save the session")
 			}
 		}
 		return &session{client: client, cookie: cookie, details: *details, channel: channel, accountIndex: from.accountIndex}, nil
@@ -184,6 +184,7 @@ type sessionSource struct {
 	browser      string
 	accountIndex int
 	email        string
+	verifyEmail  bool
 }
 
 const signInTimeout = 90 * time.Second
@@ -223,9 +224,14 @@ func (a *app) useSession(s *session, from sessionSource) {
 	a.account.expired = ""
 	a.account.signIn.err = ""
 	if a.settings.Channel != s.channel || a.settings.SignInSource != from.browser ||
-		a.settings.AccountIndex != s.accountIndex || a.settings.AccountEmail != s.details.Email {
+		a.settings.AccountIndex != s.accountIndex || a.settings.AccountEmail != s.details.Email ||
+		a.settings.AccountName != s.details.Name ||
+		a.settings.AccountAvatar != s.details.Thumbnail || a.settings.AccountChannelID != s.details.ChannelID {
 		a.settings.Channel, a.settings.SignInSource = s.channel, from.browser
 		a.settings.AccountIndex, a.settings.AccountEmail = s.accountIndex, s.details.Email
+		a.settings.AccountName, a.settings.AccountAvatar = s.details.Name, s.details.Thumbnail
+		a.settings.AccountChannelID = s.details.ChannelID
+		a.settings.SessionVerifiedAt = time.Now().Unix()
 		a.saveSettings()
 	}
 	a.accountChanged()
@@ -281,6 +287,28 @@ func (a *app) accountChanged() {
 
 const accountTimeout = time.Minute
 
+func (a *app) cachedSession(cookie string, from sessionSource) *session {
+	if cookie == "" || a.account.newClient == nil {
+		return nil
+	}
+	auth, err := youtube.NewCookieAuth(cookie, youtube.CookieOptions{AccountIndex: from.accountIndex, OnBehalfOfUser: from.channel})
+	if err != nil {
+		return nil
+	}
+	return &session{
+		client:       a.account.newClient(auth),
+		cookie:       cookie,
+		channel:      from.channel,
+		accountIndex: from.accountIndex,
+		details: youtube.AccountDetails{
+			Name:      a.settings.AccountName,
+			Email:     a.settings.AccountEmail,
+			Thumbnail: a.settings.AccountAvatar,
+			ChannelID: a.settings.AccountChannelID,
+		},
+	}
+}
+
 func (a *app) restoreAccount() {
 	acc := &a.account
 	if acc.creds.store == nil {
@@ -288,10 +316,27 @@ func (a *app) restoreAccount() {
 	}
 	from := sessionSource{channel: a.settings.Channel, browser: a.settings.SignInSource, accountIndex: a.settings.AccountIndex, email: a.settings.AccountEmail}
 	attempt := acc.creds.attempt.Load()
+
+	// Hydrate cached session immediately when a sealed cookie exists so the UI
+	// never flashes signed-out on startup or fails when offline.
+	loadCtx, cancelLoad := context.WithTimeout(context.Background(), 5*time.Second)
+	savedCookie, loadErr := acc.creds.load(loadCtx)
+	cancelLoad()
+	if loadErr == nil && savedCookie != "" {
+		if cached := a.cachedSession(savedCookie, from); cached != nil {
+			a.account.session = cached
+			a.syncAudioAuth()
+		}
+	}
+
 	startTask(a, &acc.restore, accountTimeout+signInTimeout, func(ctx context.Context) (*session, error) {
-		cookie, err := acc.creds.load(ctx)
-		if err != nil {
-			return nil, err
+		cookie := savedCookie
+		if loadErr != nil || cookie == "" {
+			var err error
+			cookie, err = acc.creds.load(ctx)
+			if err != nil {
+				return nil, err
+			}
 		}
 		return acc.renewSession(ctx, cookie, from, attempt)
 	}, func(s *session, err error) {
@@ -300,7 +345,10 @@ func (a *app) restoreAccount() {
 		case errors.Is(err, errSessionGone):
 			a.expireSession()
 		case err != nil:
-			a.endSession("Could not restore your YouTube Music session: " + err.Error())
+			// Keep cached session active on transient/offline startup errors.
+			if a.account.session == nil {
+				a.endSession("Could not restore your YouTube Music session: " + err.Error())
+			}
 		default:
 			a.useSession(s, from)
 		}
@@ -369,11 +417,25 @@ func (a *app) switchChannel(channel youtube.AccountChannel, marked bool) {
 	})
 }
 
+func (a *app) clearSavedAccountMetadata() {
+	a.settings.Channel = ""
+	a.settings.AccountIndex = 0
+	a.settings.AccountEmail = ""
+	a.settings.AccountName = ""
+	a.settings.AccountHandle = ""
+	a.settings.AccountAvatar = ""
+	a.settings.AccountChannelID = ""
+	a.settings.SessionVerifiedAt = 0
+	a.settings.SignInSource = ""
+	a.saveSettings()
+}
+
 func (a *app) signOut() {
 	acc := &a.account
 	acc.creds.attempt.Add(1)
 	acc.signIn.try.stop()
 	acc.signIn.reset()
+	a.clearSavedAccountMetadata()
 	a.endSession("")
 	if acc.creds.store == nil {
 		return

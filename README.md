@@ -1,23 +1,21 @@
 <p align="center">
-  <img src="./assets/banner.png" alt="Echo Music Desktop" />
+  <img src="./assets/banner.png" alt="ADHI Music Desktop" />
+</p>
+
+<h1 align="center">ADHI MUSIC</h1>
+<p align="center">
+  <strong>ADHI Music Desktop (v1.0.0)</strong> — <em>Intelligence. Without Boundaries.</em>
 </p>
 
 <p align="center">
-  Official native desktop client for <a href="https://github.com/EchoMusicApp/Echo-Music"><strong>Echo Music</strong></a>, built in Go with hardware-accelerated rendering and zero Electron overhead.
-</p>
-
-<p align="center">
-  <a href="https://desktop.echomusic.fun/">Website</a> ·
-  <a href="https://github.com/EchoMusicApp/Desktop/releases/latest">Latest Release</a> ·
-  <a href="https://github.com/EchoMusicApp/Echo-Music">Echo Music Android</a> ·
-  <a href="https://support.iad1tya.cyou/">Support</a>
+  Native Go desktop music player with hardware-accelerated Liquid Glass UI, YouTube Music integration, and zero Electron overhead.
 </p>
 
 ---
 
 ## Overview
 
-**Echo Music Desktop** brings the ad-free YouTube Music experience from [Echo Music](https://github.com/EchoMusicApp/Echo-Music) natively to **macOS**, **Windows**, and **Linux**. Written in Go using `mygo`, it launches quickly, uses minimal memory, and integrates deeply with desktop surfaces like the MacBook notch, menu bar / system tray, Discord Rich Presence, and a local MCP server.
+**ADHI Music Desktop** (`ADHI MUSIC`, v1.0.0 — *Intelligence. Without Boundaries.*) brings a native, ad-free YouTube Music experience to **Windows**, **macOS**, and **Linux**. Written in Go using `mygo`, it launches quickly, uses minimal memory, and integrates deeply with desktop surfaces like system tray / media controls, Discord Rich Presence, and a local MCP server.
 
 ### Screenshots
 
@@ -131,9 +129,10 @@ Prebuilt installers and packages are published directly on [GitHub Releases](htt
 
 ## Credits & Upstream
 
-**Echo Music Desktop** is forked from and built upon **[Meiro](https://github.com/elianiva/meiro)** by **[Dicha Zelianivan Arkana (`elianiva`)](https://github.com/elianiva)**. Special thanks to `@elianiva` for creating Meiro and the native Go + `mygo` desktop foundation that made this project possible.
+**ADHI Music Desktop** is forked from **[Echo Music Desktop](https://github.com/EchoMusicApp/Desktop)**, which is built upon **[Meiro](https://github.com/elianiva/meiro)** by **[Dicha Zelianivan Arkana (`elianiva`)](https://github.com/elianiva)**. Special thanks to the Echo Music contributors and `@elianiva` for creating the native Go + `mygo` desktop foundation.
 
-- **Upstream Desktop Base**: [github.com/elianiva/meiro](https://github.com/elianiva/meiro)
+- **Upstream Echo Music Desktop**: [github.com/EchoMusicApp/Desktop](https://github.com/EchoMusicApp/Desktop)
+- **Upstream Meiro Base**: [github.com/elianiva/meiro](https://github.com/elianiva/meiro)
 - **Echo Music Mobile App**: [github.com/EchoMusicApp/Echo-Music](https://github.com/EchoMusicApp/Echo-Music)
 
 ---
@@ -141,6 +140,6 @@ Prebuilt installers and packages are published directly on [GitHub Releases](htt
 ## License & Legal
 
 - **License**: This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](./LICENSE). In accordance with GPL-3.0, upstream copyright and license notices are preserved, and any redistributed or modified versions must also be licensed under GPL-3.0.
-- **No Affiliation / Trademark Notice**: Echo Music Desktop is an independent open-source project and is **not affiliated with, endorsed by, or sponsored by YouTube, YouTube Music, Google LLC, or Alphabet Inc.** "YouTube" and "YouTube Music" are trademarks of Google LLC; all album artwork, audio streams, and metadata belong to their respective copyright holders.
+- **No Affiliation / Trademark Notice**: ADHI Music Desktop is an independent open-source project and is **not affiliated with, endorsed by, or sponsored by YouTube, YouTube Music, Google LLC, or Alphabet Inc.** "YouTube" and "YouTube Music" are trademarks of Google LLC; all album artwork, audio streams, and metadata belong to their respective copyright holders.
 - **User Responsibility**: By using this software, you agree to comply with YouTube's Terms of Service and all applicable copyright laws in your jurisdiction.
 - **Third-Party Tools**: Optional bundled media utilities include `yt-dlp` (Unlicense), `FFmpeg` (LGPL/GPL), and `QuickJS` (MIT).

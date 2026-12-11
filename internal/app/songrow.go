@@ -125,10 +125,12 @@ func (a *app) songRow(c *ui.Context, item youtube.MusicItem, queue []youtube.Mus
 	case described:
 		height, artSize, gap, artPixels = 120, 96, 16, 256
 	}
-	row := ui.Row(c.Key(key))
-	row.Height(height).Shrink(0).Padding(padding, 8).Gap(rowEdgeGap).AlignItems(ui.Center).Radius(radius).Clip()
+	row := ui.Row(c.Key(key + "-row"))
+	row.Height(height).Shrink(0).Padding(padding, 10).Gap(rowEdgeGap).AlignItems(ui.Center).Radius(radius).Clip()
 	if o.inset {
 		row.Margin(0, pageGutter-8)
+	} else if o.list == queueList {
+		row.Margin(2, 0)
 	}
 	container := ui.Transparent
 	if playing {
@@ -194,7 +196,7 @@ func (a *app) songRow(c *ui.Context, item youtube.MusicItem, queue []youtube.Mus
 					}
 				})
 			}
-			ui.Column(c).Grow(1).MinWidth(0).Gap(0).Children(func() {
+			ui.Column(c).Grow(1).MinWidth(0).Gap(2).Clip().Children(func() {
 				title := m3.Text(c, titleRole, item.Title).SingleLine().TextColor(titleColour)
 				if playing {
 					title.FontWeight(600)

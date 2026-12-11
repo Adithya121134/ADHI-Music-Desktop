@@ -101,7 +101,8 @@ type app struct {
 	noticeHelp    bool
 	noticePremium bool
 
-	theme themeState
+	theme  themeState
+	splash splashState
 
 	page                           *pageData
 	location                       string

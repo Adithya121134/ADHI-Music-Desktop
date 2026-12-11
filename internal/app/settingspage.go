@@ -417,8 +417,8 @@ func (a *app) settingsCategorizedPage(c *ui.Context, sc m3.Scheme, width float32
 func (a *app) settingsCard(c *ui.Context, title string, icon *ui.SVG, build func()) {
 	sc := m3.Of(c).Scheme
 	ui.Column(c).Padding(16, 20).Gap(12).Radius(m3.ExtraLarge).
-		Background(sc.SurfaceContainerLow).
-		Border(1, sc.OutlineVariant.Alpha(0.24)).
+		Background(sc.SurfaceContainerLow.Alpha(0.90)).
+		Border(1, sc.OutlineVariant.Alpha(0.28)).
 		Children(func() {
 			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 				ui.Box(c).Size(30, 30).Radius(m3.Small).Background(sc.PrimaryContainer.Alpha(0.5)).Center().Children(func() {
@@ -569,7 +569,7 @@ func (a *app) playbackCacheCard(c *ui.Context) {
 			if a.cacheLimitError != "" {
 				m3.Text(c, m3.BodyMedium, a.cacheLimitError).TextColor(sc.Error)
 			}
-			settingLabel(c, "Cache folder", "Echo Music creates a private ‘Echo Music Audio Cache’ folder inside this location. Changing folders removes the songs Echo Music cached in the old one.")
+			settingLabel(c, "Cache folder", "ADHI Music creates a private ‘ADHI Music Audio Cache’ folder inside this location. Changing folders removes the songs ADHI Music cached in the old one.")
 			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 				location := a.cacheDirectoryText
 				if location == "" {
@@ -782,7 +782,7 @@ func (a *app) aiFilterCard(c *ui.Context) {
 	a.settingsCard(c, "AI-generated songs", m3.IconMusicNote, func() {
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
 			settingLabel(c, "Skip AI-generated songs",
-				"Skip songs YouTube marks as made with AI. Echo Music checks before each song plays; unlabelled AI music may still play.").Grow(1)
+				"Skip songs YouTube marks as made with AI. ADHI Music checks before each song plays; unlabelled AI music may still play.").Grow(1)
 			on := a.settings.ExcludeAIGenerated
 			if m3.Switch(c, &on, "Exclude AI-generated songs").Changed() {
 				a.setExcludeAIGenerated(on)
@@ -977,7 +977,7 @@ func (a *app) desktopCard(c *ui.Context) {
 			if runtime.GOOS == "darwin" {
 				a.notchSetting(c)
 				ui.Row(c.Key("keep-running")).Gap(16).AlignItems(ui.Center).Padding(8, 0).Children(func() {
-					settingLabel(c, "Keep running when closed", "Hide the window and keep Echo Music running. Reopen it from the Dock, notch or menu bar.").Grow(1)
+					settingLabel(c, "Keep running when closed", "Hide the window and keep ADHI Music running. Reopen it from the Dock, notch or menu bar.").Grow(1)
 					choice := a.closeToBackgroundChoice()
 					on := choice != nil && *choice
 					if m3.Switch(c, &on, "Keep running in background").Changed() {
@@ -985,14 +985,14 @@ func (a *app) desktopCard(c *ui.Context) {
 					}
 				})
 			} else {
-				a.desktopSwitch(c, "Track notifications", "Announce each new track. Clicking one brings Echo Music back.",
+				a.desktopSwitch(c, "Track notifications", "Announce each new track. Clicking one brings ADHI Music back.",
 					a.settings.NotifyTrack, func(on bool) {
 						a.settings.NotifyTrack = on
 						if !on {
 							a.notificationArtwork.stop()
 						}
 					})
-				a.desktopSwitch(c, "Menu bar icon", "Keep Echo Music in the menu bar with play, next and quit.",
+				a.desktopSwitch(c, "Menu bar icon", "Keep ADHI Music in the menu bar with play, next and quit.",
 					a.settings.ShowTray, func(on bool) {
 						a.settings.ShowTray = on
 						a.syncDesktop()
@@ -1015,7 +1015,7 @@ func (a *app) desktopCard(c *ui.Context) {
 						}
 					})
 				}
-				a.desktopSwitch(c, "Close to tray", "Closing the window keeps Echo Music running in the tray instead of quitting.",
+				a.desktopSwitch(c, "Close to tray", "Closing the window keeps ADHI Music running in the tray instead of quitting.",
 					a.settings.CloseToTray != nil && *a.settings.CloseToTray, func(on bool) {
 						a.answerClose(on, true)
 					})
@@ -1030,7 +1030,7 @@ func (a *app) desktopCard(c *ui.Context) {
 					a.settings.DiscordPresence = on
 					a.syncSystemMedia()
 				})
-			a.desktopSwitch(c, "Open at login", "Start Echo Music when you log in.",
+			a.desktopSwitch(c, "Open at login", "Start ADHI Music when you log in.",
 				a.settings.OpenAtLogin, func(on bool) {
 					a.settings.OpenAtLogin = on
 					a.desktop.setOpenAtLogin(on)

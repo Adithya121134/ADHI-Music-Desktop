@@ -193,7 +193,7 @@ func (d *desktop) setTray(on bool, mark settings.TrayMark, state trayState, mini
 		}
 		onOpenMiniPlayer := func() { d.update(func() { d.showMini(mini, shown) }) }
 		options := mygo.TrayOptions{
-			ID:             echoMusicTrayID,
+			ID:             adhiMusicTrayID,
 			Icon:           icon,
 			IconIsTemplate: trayIconTemplate(runtime.GOOS),
 			ToolTip:        state.tip,
@@ -230,9 +230,9 @@ func (d *desktop) setTray(on bool, mark settings.TrayMark, state trayState, mini
 	d.tray.SetToolTip(state.tip)
 }
 
-func linuxTrayMenu(openEchoMusic func()) *mygo.Menu {
+func linuxTrayMenu(openADHI func()) *mygo.Menu {
 	return mygo.NewMenu([]*mygo.MenuItem{
-		{Label: "Open Echo Music", Click: func(*mygo.MenuItem, *mygo.Window) { openEchoMusic() }},
+		{Label: "Open ADHI Music", Click: func(*mygo.MenuItem, *mygo.Window) { openADHI() }},
 		mygo.Separator(),
 		{Role: mygo.RoleQuit},
 	})
@@ -289,15 +289,15 @@ func (d *desktop) onClose(e *mygo.CloseEvent) {
 	if choice := d.closeChoice(); choice != nil {
 		toTray = *choice
 	} else {
-		message, keep := "Keep Echo Music running in the tray, or quit it?", "Minimize to tray"
+		message, keep := "Keep ADHI Music running in the tray, or quit it?", "Minimize to tray"
 		if runtime.GOOS == "darwin" {
-			message, keep = "Keep Echo Music running in the background, or quit it? Reopen the window from the Dock, notch or menu bar.", "Keep running"
+			message, keep = "Keep ADHI Music running in the background, or quit it? Reopen the window from the Dock, notch or menu bar.", "Keep running"
 		}
 		res, err := mygo.Dialog.Message(mygo.MessageOptions{
 			Parent:             d.win,
-			Title:              "Close Echo Music?",
+			Title:              "Close ADHI Music?",
 			Message:            message,
-			Buttons:            []string{keep, "Close Echo Music"},
+			Buttons:            []string{keep, "Close ADHI Music"},
 			DestructiveButtons: []int{1},
 			CancelButton:       0,
 			CheckboxLabel:      "Remember my choice",
@@ -367,9 +367,9 @@ func (d *desktop) close() {
 	}
 }
 
-const appScheme = "echomusic"
+const appScheme = "adhimusic"
 
-const echoMusicTrayID = "echo-music-tray"
+const adhiMusicTrayID = "adhi-music-tray"
 
 func (a *app) setupDesktop() {
 	if runtime.GOOS == "darwin" {
@@ -426,7 +426,7 @@ func (a *app) trayEnabled() bool {
 
 func (a *app) windowTitle() string {
 	if a.current.VideoID == "" || !a.player.Playing() {
-		return "Echo Music"
+		return "ADHI Music"
 	}
 	artist := shownArtist(a.current)
 	if artist == "" {
@@ -471,7 +471,7 @@ func (a *app) answerClose(toTray, remember bool) bool {
 func (a *app) trayTip() string {
 	switch {
 	case a.current.VideoID == "":
-		return "Echo Music"
+		return "ADHI Music"
 	case a.current.Subtitle != "":
 		return a.current.Title + " — " + a.current.Subtitle
 	}

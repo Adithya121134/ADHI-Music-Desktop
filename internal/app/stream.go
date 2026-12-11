@@ -315,8 +315,9 @@ func (a *app) recoverStream(failure string) bool {
 	addons := a.extensionSource()
 	log.Printf("playback: stream broke off video_id=%s at=%s attempt=%d/%d: %s", item.VideoID, at.Round(time.Second), attempt, maxRecoveries, failure)
 	a.fetchLoudness(item, &a.loudnessLoad)
-	startTask(a, &a.stream, audio.ResolveTimeout+time.Duration(attempt)*recoveryBackoff, func(ctx context.Context) (resolvedAudio, error) {
-		if err := a.sleep(ctx, time.Duration(attempt)*recoveryBackoff); err != nil {
+	backoff := recoveryBackoff << min(attempt-1, 3)
+	startTask(a, &a.stream, audio.ResolveTimeout+backoff, func(ctx context.Context) (resolvedAudio, error) {
+		if err := a.sleep(ctx, backoff); err != nil {
 			return resolvedAudio{}, err
 		}
 		a.streams.Forget(item.VideoID)

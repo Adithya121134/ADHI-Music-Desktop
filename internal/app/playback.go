@@ -156,8 +156,13 @@ func (a *app) startNext(item youtube.MusicItem) {
 	a.startTrack(item, true)
 }
 
+func isMissingPlaybackDependency(raw string) bool {
+	return strings.Contains(raw, "ffmpeg is not installed") ||
+		strings.Contains(raw, "needs ffmpeg and yt-dlp")
+}
+
 func (a *app) skipUnplayable(item youtube.MusicItem) {
-	if a.current.VideoID != item.VideoID || a.skipped >= maxSkips {
+	if a.current.VideoID != item.VideoID || a.skipped >= maxSkips || isMissingPlaybackDependency(a.rawPlayErr) {
 		return
 	}
 	next, ok := a.queue.nextEligible(a.settings.AutoPlay, a.repeat, a.settings.AutoSkipDisliked)

@@ -17,11 +17,22 @@ import (
 )
 
 func (a *app) updatesCard(c *ui.Context) {
-	a.settingsCard(c, "Updates", m3.IconRefresh, func() {
+	sc := m3.Of(c).Scheme
+	a.settingsCard(c, "About ADHI Music", m3.IconInfo, func() {
 		version := currentAppVersion()
-		ui.Column(c).Gap(12).Children(func() {
-			ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-				settingLabel(c, "Echo Music "+version, a.updateSubtitle()).Grow(1)
+		ui.Row(c).Gap(14).AlignItems(ui.Center).Children(func() {
+			ui.Box(c).Size(52, 52).Radius(m3.Medium).Shrink(0).Padding(6).
+				Background(m3.ADHIObsidian.Alpha(0.85)).
+				Border(1, sc.Primary.Alpha(0.40)).
+				Center().Children(func() {
+				m3.Logo(c, 38)
+			})
+			settingLabel(c, "ADHI MUSIC — ADHI Music Desktop "+version, "Intelligence. Without Boundaries.").Grow(1)
+		})
+		m3.Text(c, m3.BodySmall, "Licensed under GPL-3.0. Built upon Echo Music Desktop (EchoMusicApp/Desktop) and Meiro (elianiva/meiro).").TextColor(sc.OnSurfaceVariant)
+		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
+			settingLabel(c, "Updates", a.updateSubtitle()).Grow(1)
+			if updateFeedConfigured() {
 				label := "Check for updates"
 				if a.updates.check.busy() {
 					label = "Checking…"
@@ -31,26 +42,31 @@ func (a *app) updatesCard(c *ui.Context) {
 				}).Clicked() {
 					a.checkForUpdates(true)
 				}
-			})
+			}
+		})
+		if updateFeedConfigured() {
 			ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-				settingLabel(c, "Check automatically", "Check GitHub releases for a new version once a day.").Grow(1)
+				settingLabel(c, "Check automatically", "Check ADHI Music releases for a new version once a day.").Grow(1)
 				on := a.autoCheckUpdatesOn()
 				if m3.Switch(c, &on, "Check automatically").Changed() {
 					a.setAutoCheckUpdates(on)
 				}
 			})
-		})
+		}
 	})
 }
 
 func (a *app) updateSubtitle() string {
+	if !updateFeedConfigured() {
+		return "Standalone ADHI Music Desktop release (upstream Echo Music updater disabled)."
+	}
 	if a.updates.available != "" {
-		return "Echo Music " + a.updates.available + " is available."
+		return "ADHI Music " + a.updates.available + " is available."
 	}
 	if !a.updates.lastChecked.IsZero() {
 		return "Last checked " + a.updates.lastChecked.Format("Jan 2, 15:04") + "."
 	}
-	return "Checks version tags from GitHub releases."
+	return "Checks version tags from configured releases."
 }
 
 type supportOption struct {
@@ -156,7 +172,7 @@ func (a *app) contributorsCard(c *ui.Context) {
 	a.loadContributors()
 	sc := m3.Of(c).Scheme
 	a.settingsCard(c, "Contributors", m3.IconPerson, func() {
-		m3.Text(c, m3.BodyMedium, "People who built and contributed to Echo Music Desktop on GitHub.").TextColor(sc.OnSurfaceVariant)
+		m3.Text(c, m3.BodyMedium, "Upstream Echo Music Desktop contributors on GitHub.").TextColor(sc.OnSurfaceVariant)
 		switch {
 		case a.contributorsLookup.busy():
 			m3.Text(c, m3.BodySmall, "Loading contributors…").TextColor(sc.OnSurfaceVariant)
@@ -237,7 +253,7 @@ func (a *app) reportCard(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	a.settingsCard(c, "Support", m3.IconError, func() {
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-			settingLabel(c, "Something not working?", "Open a new issue on GitHub with the Echo Music, system, yt-dlp and ffmpeg versions filled in. Nothing about your account or listening is included.").Grow(1)
+			settingLabel(c, "Something not working?", "Open a new issue on GitHub with the ADHI Music, system, yt-dlp and ffmpeg versions filled in. Nothing about your account or listening is included.").Grow(1)
 			spec := m3.ButtonSpec{Label: "Report a problem", Kind: m3.Tonal, Size: m3.Small40, Key: "report-problem"}
 			if a.report.busy() {
 				spec.Disabled = true
@@ -271,9 +287,9 @@ func (a *app) reportProblem() {
 func (a *app) logsCard(c *ui.Context) {
 	a.settingsCard(c, "Logs", m3.IconFolder, func() {
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-			body := "Echo Music keeps a log of what it does and what goes wrong, with no passwords or cookies in it."
+			body := "ADHI Music keeps a log of what it does and what goes wrong, with no passwords or cookies in it."
 			if a.logsDir == "" {
-				body = "Echo Music could not open its log file, so nothing is being logged."
+				body = "ADHI Music could not open its log file, so nothing is being logged."
 			}
 			settingLabel(c, "Log files", body).Grow(1)
 			if m3.Button(c, m3.ButtonSpec{Label: "Open logs folder", Kind: m3.Tonal, Size: m3.Small40, Disabled: a.logsDir == "", Key: "open-logs"}).Clicked() {

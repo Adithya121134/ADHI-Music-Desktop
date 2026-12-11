@@ -34,7 +34,7 @@ type Config struct {
 	Colors *Colors
 }
 
-var DefaultSeed = ui.Hex("#6750a4")
+var DefaultSeed = ui.Hex("#D4AF37")
 
 type Theme struct {
 	Config
@@ -60,6 +60,9 @@ func New(cfg Config, systemDark bool) *Theme {
 	}
 	p := NewPalettes(cfg.Seed, cfg.Style)
 	scheme := NewScheme(p, dark)
+	if dark && cfg.Seed == DefaultSeed && cfg.Colors == nil {
+		applyADHIBrandScheme(&scheme)
+	}
 	if cfg.Colors != nil {
 		cfg.Colors.apply(&scheme)
 	}

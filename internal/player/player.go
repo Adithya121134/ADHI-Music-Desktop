@@ -27,7 +27,7 @@ const (
 	bytesPerFrame      = channelCount * bytesPerSample
 	bytesPerSecond     = sampleRate * channelCount * bytesPerSample
 	userAgent          = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-	httpReadTimeout    = 15 * time.Second
+	httpReadTimeout    = 25 * time.Second
 	remoteRequestBytes = 10 << 20
 )
 
@@ -517,6 +517,9 @@ func (p *Player) start(ctx context.Context, url string, at time.Duration, paused
 	p.session = s
 	p.mu.Unlock()
 	if !paused {
+		if ra, ok := s.pipe.(*readAhead); ok {
+			ra.prebuffer(ctx, bytesPerSecond, 500*time.Millisecond)
+		}
 		s.out.Play()
 	}
 	return nil
@@ -555,7 +558,9 @@ func streamArgs(url string, at time.Duration, ranged bool, speed float64) []stri
 	if isHTTP(url) {
 		args = append(args,
 			"-protocol_whitelist", "http,https,httpproxy,tcp,tls,crypto",
-			"-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5",
+			"-reconnect", "1", "-reconnect_streamed", "1",
+			"-reconnect_on_network_error", "1", "-reconnect_on_http_error", "500,502,503,504",
+			"-reconnect_delay_max", "5",
 			"-rw_timeout", strconv.FormatInt(readTimeout(url).Microseconds(), 10),
 			"-user_agent", userAgent,
 		)
@@ -743,10 +748,7 @@ func (p *Player) resolveFFmpeg(ctx context.Context) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	if p.lookDone {
-		if p.lookErr != nil {
-			return "", ErrNoFFmpeg
-		}
+	if p.lookDone && p.lookErr == nil {
 		return p.ffmpegPath, nil
 	}
 	path := p.ffmpegPath
@@ -755,7 +757,6 @@ func (p *Player) resolveFFmpeg(ctx context.Context) (string, error) {
 		path, err = exec.LookPath("ffmpeg")
 		if err != nil {
 			p.lookErr = err
-			p.lookDone = true
 			return "", ErrNoFFmpeg
 		}
 	}
@@ -768,6 +769,7 @@ func (p *Player) resolveFFmpeg(ctx context.Context) (string, error) {
 	}
 	p.ffmpegPath = path
 	p.rangedHTTP = ranged
+	p.lookErr = nil
 	p.lookDone = true
 	return p.ffmpegPath, nil
 }
@@ -819,7 +821,8 @@ func openOto() (device, error) {
 		SampleRate:      sampleRate,
 		ChannelCount:    channelCount,
 		Format:          oto.FormatSignedInt16LE,
-		ApplicationName: "Echo Music",
+		BufferSize:      100 * time.Millisecond,
+		ApplicationName: "ADHI Music",
 	})
 	if err != nil {
 		return nil, err

@@ -45,6 +45,11 @@ type Settings struct {
 	Channel            string            `json:"channel,omitempty"`
 	AccountIndex       int               `json:"accountIndex,omitempty"`
 	AccountEmail       string            `json:"accountEmail,omitempty"`
+	AccountName        string            `json:"accountName,omitempty"`
+	AccountHandle      string            `json:"accountHandle,omitempty"`
+	AccountAvatar      string            `json:"accountAvatar,omitempty"`
+	AccountChannelID   string            `json:"accountChannelId,omitempty"`
+	SessionVerifiedAt  int64             `json:"sessionVerifiedAt,omitempty"`
 	SignInSource       string            `json:"signInSource,omitempty"`
 	StaticLyrics       bool              `json:"staticLyrics,omitempty"`
 	NotifyTrack        bool              `json:"notifyTrack"`
@@ -94,7 +99,7 @@ const (
 
 func Defaults() Settings {
 	return Settings{
-		Seed: "#6750a4", Mode: "system", Dynamic: true, Style: int(m3.Gradient), Volume: 70, AutoPlay: true, CacheSongs: audio.DefaultLimit, NotifyTrack: runtime.GOOS != "darwin", ShowTray: runtime.GOOS != "darwin", TrayMark: TrayMarkWordmark,
+		Seed: "#D4AF37", Mode: "dark", Dynamic: true, Style: int(m3.Gradient), Volume: 70, AutoPlay: true, CacheSongs: audio.DefaultLimit, NotifyTrack: runtime.GOOS != "darwin", ShowTray: runtime.GOOS != "darwin", TrayMark: TrayMarkWordmark,
 		Zoom: DefaultZoom, ShowNotch: true, CrossfadeSeconds: DefaultCrossfade, WavyProgress: true,
 	}
 }

@@ -76,6 +76,7 @@ func Run() {
 	a := newApp()
 	a.logsDir = logsDir
 	mygo.App.WhenReady(func() {
+		a.setSplashProgress(0.18, "Initializing audio engine…")
 		a.setup()
 		cacheDir := ""
 		if dir, err := mygo.App.Path(mygo.PathCache); err == nil {
@@ -87,14 +88,16 @@ func Run() {
 		a.displayScale = displayScale()
 		mygo.Screen.OnDisplaysChanged(func() { a.update(func() { a.displayScale = displayScale() }) })
 		a.desktop = &desktop{win: mygo.NewWindow(mygo.WindowOptions{
-			Title:         "Echo Music",
-			Width:         1180,
-			Height:        760,
-			MinWidth:      860,
-			MinHeight:     560,
-			StateKey:      "echomusic",
-			TitleBarStyle: mygo.TitleBarHidden,
-			Content:       ui.View(a.frame),
+			Title:           "ADHI Music",
+			Width:           1180,
+			Height:          760,
+			MinWidth:        860,
+			MinHeight:       560,
+			StateKey:        "adhimusic",
+			TitleBarStyle:   mygo.TitleBarHidden,
+			Vibrancy:        mygo.VibrancyAcrylic,
+			BackgroundColor: "#080808",
+			Content:         ui.View(a.frame),
 		})}
 		controls := a.systemMediaControls()
 		controls.Window = a.desktop.win.NativeHandle()
@@ -108,9 +111,11 @@ func Run() {
 		a.desktop.win.OnHide(a.releaseArtwork)
 		a.desktop.win.OnMinimize(a.releaseArtwork)
 		a.syncSystemMedia()
+		a.setSplashProgress(0.52, "Loading account and library…")
 		a.restoreAccount()
 		a.loadScrobbleSession()
 		a.loadHistory()
+		a.setSplashProgress(0.78, "Connecting desktop services…")
 		a.startPrivacy()
 		a.startTicker()
 		a.every(persistInterval, func() { a.update(a.persistPlayback) })
@@ -118,6 +123,7 @@ func Run() {
 		a.watchSettings()
 		a.syncMCP()
 		a.syncLANSync()
+		a.setSplashProgress(1.0, "Ready")
 		a.every(30*time.Second, a.syncEpisodesWithPeers)
 		a.every(5*time.Minute, a.syncWithPairedPeer)
 		a.every(1*time.Second, a.refreshLANRemoteStates)
@@ -181,7 +187,7 @@ func logHeader(tools *applog.Lazy) func() string {
 		if version == "" {
 			version = "development build"
 		}
-		return fmt.Sprintf("Echo Music %s on %s/%s, %s\n%s",
+		return fmt.Sprintf("ADHI Music %s on %s/%s, %s\n%s",
 			version, runtime.GOOS, runtime.GOARCH, runtime.Version(), tools.Get())
 	}
 }
@@ -197,6 +203,7 @@ const credentialsKey = "credentials-key"
 
 func (a *app) setup() {
 	if directory, err := mygo.App.Path(mygo.PathUserData); err == nil {
+		migrateLegacyUserData(directory)
 		a.saver.Path = filepath.Join(directory, "settings.json")
 		a.settings = settings.Load(a.saver.Path)
 		a.colorsPath = filepath.Join(directory, "colors.json")
@@ -228,7 +235,7 @@ func (a *app) openArtworkCache() {
 	if err != nil {
 		return
 	}
-	dir := filepath.Join(root, "Echo Music Artwork Cache")
+	dir := filepath.Join(root, "ADHI Music Artwork Cache")
 	a.run(func() {
 		store, err := diskcache.Open(dir, artworkCacheLimit)
 		if err != nil {

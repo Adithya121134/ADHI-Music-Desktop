@@ -1,0 +1,148 @@
+name: ADHI Music Windows CI
+
+on:
+  push:
+    branches: ["adhi-rebranding"]
+  pull_request:
+    branches: ["adhi-rebranding"]
+  workflow_dispatch:
+
+concurrency:
+  group: adhi-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows-verify:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout adhi-rebranding
+        uses: actions/checkout@v4
+        with:
+          ref: adhi-rebranding
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install MyGo v0.9.0
+        shell: pwsh
+        run: |
+          go install github.com/egoist/mygo/cmd/mygo@v0.9.0
+          $gopathBin = (go env GOPATH) + "\bin"
+          "$gopathBin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          mygo version
+
+      - name: Install NSIS and FFmpeg
+        shell: pwsh
+        run: |
+          choco install nsis ffmpeg -y
+          if (Test-Path "C:\Program Files (x86)\NSIS") {
+            "C:\Program Files (x86)\NSIS" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+          makensis /VERSION
+
+      - name: Prepare Windows dux-go modfile and resources
+        id: modfile
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "logs" | Out-Null
+          New-Item -ItemType Directory -Force -Path "resources\windows-amd64\bin" | Out-Null
+          New-Item -ItemType Directory -Force -Path "resources\windows-amd64\licenses" | Out-Null
+          $mod = powershell -ExecutionPolicy Bypass -File .\scripts\dux-go-modfile.ps1
+          "path=$mod" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Run Go tests (stop pipeline on failure)
+        shell: pwsh
+        env:
+          GOFLAGS: -modfile=${{ steps.modfile.outputs.path }}
+        run: |
+          go test -v ./... 2>&1 | Tee-Object -FilePath "logs\test.log"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Go tests failed; stopping release pipeline."
+            exit $LASTEXITCODE
+          }
+
+      - name: Build Windows AMD64 executable and NSIS installer via MyGo
+        shell: pwsh
+        env:
+          GOFLAGS: -modfile=${{ steps.modfile.outputs.path }}
+        run: |
+          go tool mygo build -o dist -platform windows/amd64 2>&1 | Tee-Object -FilePath "logs\build.log"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem -Path "dist\windows-amd64" -Recurse | Format-Table FullName, Length -AutoSize
+
+      - name: Verify PE architecture, GUI subsystem, .rsrc/.syso, and embedded assets
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path "dist\windows-amd64" -Filter "*.exe" | Where-Object { $_.Name -notlike "*-setup-*" } | Select-Object -First 1
+          if (-not $exe) { throw "Built ADHI Music executable not found in dist\windows-amd64" }
+          python -c "
+          import struct, sys
+          path = r'$($exe.FullName)'
+          d = open(path, 'rb').read()
+          pe = struct.unpack_from('<I', d, 0x3c)[0]
+          sig = d[pe:pe+4]
+          mach, nsec = struct.unpack_from('<HH', d, pe+4)
+          opt = struct.unpack_from('<H', d, pe+20)[0]
+          subsys = struct.unpack_from('<H', d, pe+24+68)[0]
+          off = pe + 24 + opt
+          secs = [d[off+i*40:off+i*40+8].rstrip(b'\x00').decode('ascii','ignore') for i in range(nsec)]
+          print(f'File: {path} ({len(d)} bytes)')
+          print(f'PE={sig} Machine=0x{mach:04x} Subsystem={subsys} Sections={secs}')
+          assert sig == b'PE\x00\x00', 'Invalid PE signature'
+          assert mach == 0x8664, f'Expected AMD64 (0x8664), got 0x{mach:04x}'
+          assert subsys == 2, f'Expected GUI subsystem (2), got {subsys}'
+          assert '.rsrc' in secs, 'Missing .rsrc section (.syso icon/manifest/version)'
+          assert b'Intelligence. Without Boundaries.' in d, 'Missing embedded splash assets'
+          " | Tee-Object -FilePath "logs\verify.log"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Verify NSIS installer generation, silent install, and uninstall
+        shell: pwsh
+        run: |
+          $expectedInstaller = "dist\windows-amd64\adhi-music-setup-1.0.0-amd64.exe"
+          if (-not (Test-Path $expectedInstaller)) {
+            $found = Get-ChildItem -Path "dist\windows-amd64" -Filter "*-setup-*.exe" | Select-Object -ExpandProperty Name
+            throw "Expected installer $expectedInstaller not found. Found: $found"
+          }
+          $setup = Get-Item $expectedInstaller
+          Write-Output "Found installer: $($setup.FullName) ($($setup.Length) bytes)" | Tee-Object -FilePath "logs\verify.log" -Append
+          $installDir = Join-Path $env:RUNNER_TEMP "adhi-install-test"
+          Start-Process -FilePath $setup.FullName -ArgumentList "/S", "/D=$installDir" -Wait -NoNewWindow
+          if (-not (Test-Path (Join-Path $installDir "ADHI Music.exe"))) {
+            throw "Silent install did not place ADHI Music.exe in $installDir"
+          }
+          $uninst = Join-Path $installDir "Uninstall.exe"
+          if (-not (Test-Path $uninst)) {
+            $uninst = Get-ChildItem -Path $installDir -Filter "*uninst*.exe" | Select-Object -First 1 -ExpandProperty FullName
+          }
+          if ($uninst -and (Test-Path $uninst)) {
+            Start-Process -FilePath $uninst -ArgumentList "/S" -Wait -NoNewWindow
+          }
+          Write-Output "Installer install/uninstall check completed." | Tee-Object -FilePath "logs\verify.log" -Append
+
+      - name: Generate SHA-256 checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path "dist\windows-amd64" -File | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "$h  $($_.Name)"
+          } | Out-File -FilePath "dist\windows-amd64\SHA256SUMS.txt" -Encoding utf8
+          Get-Content "dist\windows-amd64\SHA256SUMS.txt"
+
+      - name: Upload Windows build artifacts and logs
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adhi-music-windows-amd64
+          path: |
+            dist/windows-amd64/**
+            logs/test.log
+            logs/build.log
+            logs/verify.log
+          retention-days: 14

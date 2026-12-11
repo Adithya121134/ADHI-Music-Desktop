@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/EchoMusicApp/Echo-Music/internal/keymap"
@@ -30,7 +31,6 @@ func (a *app) view(c *ui.Context) {
 	a.followArtwork()
 	th := a.resolveTheme(c)
 	m3.Provide(c, th)
-	sc := th.Scheme
 	a.syncWindowButtons(th.Dark)
 	a.updateHints(c)
 
@@ -56,7 +56,7 @@ func (a *app) view(c *ui.Context) {
 	shell := ui.Row(c).Fill().AlignItems(ui.Stretch)
 	shell.Children(func() {
 		a.rail(c, bar)
-		ui.Box(c).Width(1).FillHeight().Background(sc.OutlineVariant.Alpha(0.35)).Shrink(0)
+		ui.Box(c).Width(8).FillHeight().Shrink(0)
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			a.sheet(c, bar)
 		})
@@ -79,6 +79,7 @@ func (a *app) view(c *ui.Context) {
 	}
 	a.updateDialog(c)
 	a.crashDialog(c)
+	a.splashOverlay(c)
 	m3.Snackbars(c, 0)
 	a.shortcuts(c)
 }
@@ -148,7 +149,7 @@ const sheetCorner = sheetInset + m3.ExtraLarge*continuousCornerReach
 
 func (a *app) sheet(c *ui.Context, bar ui.TitleBar) {
 	sc := m3.Of(c).Scheme
-	tint := sc.SurfaceContainerLow
+	tint := sc.SurfaceContainerLow.Alpha(0.88)
 	top := float32(sheetInset)
 	if bar.Right > 0 {
 		top = max(top, bar.Height)
@@ -163,8 +164,9 @@ func (a *app) sheet(c *ui.Context, bar ui.TitleBar) {
 	sheet := ui.Column(c.Key("sheet")).Absolute().Top(top).Left(0).Right(sheetInset).Bottom(sheetInset).
 		Radius(m3.ExtraLarge)
 	if !a.nowPlaying.open || a.nowPlaying.closing {
-		sheet.Background(sc.Surface)
+		sheet.Background(sc.Surface.Alpha(0.92)).Border(1, sc.OutlineVariant.Alpha(0.28))
 		a.attachAurora(c, sheet, false)
+		a.attachAmbientGoldParticles(c, sheet)
 	}
 	sheet.Children(func() {
 		defer sheetCorners(c, tint)
@@ -218,11 +220,14 @@ func (a *app) attachAurora(c *ui.Context, el ui.Element, full bool) {
 	}
 	sc := th.Scheme
 	aurora := m3.NewScheme(m3.NewPalettes(th.Seed, m3.Vibrant), sc.Dark)
+	playing := a.player.Playing()
 	el.Draw(func(p *ui.Painter, r ui.Rect) {
 		if r.W <= 0 || r.H <= 0 {
 			return
 		}
-		p.AnimationFrameRate(30)
+		if full || playing {
+			p.AnimationFrameRate(10)
+		}
 		t := float64(p.Now().UnixNano()) / 1e9
 		a1, a2, a3 := float32(0.24)*fade, float32(0.18)*fade, float32(0.16)*fade
 		if !sc.Dark {
@@ -251,7 +256,6 @@ func (a *app) attachAurora(c *ui.Context, el ui.Element, full bool) {
 			p.FillRadialGradient(r, ui.RadialGradient{
 				Center: ui.Point{X: float32(0.18 + 0.12*math.Sin(t*0.28)), Y: y1},
 				Radius: rad1 * float32(0.92+0.08*math.Sin(t*0.37)),
-				Oklab:  true,
 				Stops: []ui.GradientStop{
 					{Color: aurora.Primary.Alpha(a1), At: 0},
 					{Color: aurora.Primary.Alpha(a1 * 0.42), At: 0.45},
@@ -261,7 +265,6 @@ func (a *app) attachAurora(c *ui.Context, el ui.Element, full bool) {
 			p.FillRadialGradient(r, ui.RadialGradient{
 				Center: ui.Point{X: float32(0.54 + 0.15*math.Cos(t*0.23)), Y: y2},
 				Radius: rad2 * float32(0.92+0.08*math.Cos(t*0.33)),
-				Oklab:  true,
 				Stops: []ui.GradientStop{
 					{Color: aurora.Tertiary.Alpha(a2), At: 0},
 					{Color: aurora.Tertiary.Alpha(a2 * 0.40), At: 0.48},
@@ -271,7 +274,6 @@ func (a *app) attachAurora(c *ui.Context, el ui.Element, full bool) {
 			p.FillRadialGradient(r, ui.RadialGradient{
 				Center: ui.Point{X: float32(0.84 + 0.10*math.Sin(t*0.31+0.9)), Y: y3},
 				Radius: rad3 * float32(0.92+0.08*math.Sin(t*0.27)),
-				Oklab:  true,
 				Stops: []ui.GradientStop{
 					{Color: aurora.Secondary.Alpha(a3), At: 0},
 					{Color: aurora.Secondary.Alpha(a3 * 0.38), At: 0.50},
@@ -287,7 +289,7 @@ func (a *app) clearance() float32 {
 	if a.current.VideoID == "" {
 		return 24
 	}
-	return playerHeight + 16
+	return playerHeight + 28
 }
 
 func (a *app) topBar(c *ui.Context) {
@@ -312,7 +314,7 @@ func (a *app) topBar(c *ui.Context) {
 	} else if r.id == routeSettings {
 		topbar.Background(sc.Surface)
 	}
-	topbar.BorderWidth(0, 0, 1, 0).BorderColor(sc.OutlineVariant.Alpha(0.25))
+	topbar.Material(glass.ScrollEdge{}).BorderWidth(0, 0, 1, 0).BorderColor(sc.OutlineVariant.Alpha(0.25))
 	compactTarget := float32(0)
 	if a.detailCompact {
 		compactTarget = 1
@@ -359,8 +361,18 @@ func (a *app) topBar(c *ui.Context) {
 			return
 		}
 		var bar, field ui.Element
-		a.hinted(c, func() { bar, field = a.searchBar(c) }, keymap.Search).Width(520).Shrink(1).MinWidth(0)
+		a.hinted(c, func() { bar, field = a.searchBar(c) }, keymap.Search).Width(480).Shrink(1).MinWidth(0)
 		a.searchSuggestions(c, bar, field)
+		if len(a.lanPeers) > 0 || a.lanActivePeerID != "" {
+			ui.Row(c.Key("conn-pill")).Padding(5, 10).Gap(6).Radius(m3.Full).AlignItems(ui.Center).
+				Background(sc.Primary.Alpha(0.14)).Border(1, sc.Primary.Alpha(0.35)).Children(func() {
+				ui.Box(c).Size(6, 6).Radius(m3.Full).Background(sc.Primary)
+				m3.Text(c, m3.LabelSmall, "Connected").TextColor(sc.Primary).SingleLine()
+			})
+		}
+		if m3.IconButton(c, m3.IconButtonSpec{Icon: m3.IconSettings, Label: "Settings", Size: m3.Small40, Key: "topbar-settings"}).Clicked() {
+			a.navigate(routeSettings)
+		}
 		a.accountButton(c)
 	})
 }

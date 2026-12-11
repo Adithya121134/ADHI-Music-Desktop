@@ -1,0 +1,27 @@
+# Build & tool caches
+.mygo/
+build/
+dist/
+logs/
+*.exe
+*.dll
+*.test
+*.syso
+*_gen.go
+
+# Secrets, certificates, and local user data
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+cookie.txt
+settings.json
+lastfm-session.txt
+lastfm-pending.json
+lastfm-app.json
+
+# OS artifacts
+.DS_Store
+Thumbs.db

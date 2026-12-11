@@ -1,6 +1,7 @@
 package player
 
 import (
+	"context"
 	"io"
 	"sync"
 	"time"
@@ -98,6 +99,35 @@ func (r *readAhead) Read(p []byte) (int, error) {
 	r.size -= n
 	r.cond.Broadcast()
 	return n, nil
+}
+
+// prebuffer waits until at least targetBytes of decoded audio are buffered,
+// the source ends/errors, maxWait elapses, or ctx is cancelled.
+func (r *readAhead) prebuffer(ctx context.Context, targetBytes int, maxWait time.Duration) {
+	if targetBytes <= 0 {
+		return
+	}
+	targetBytes = min(targetBytes, len(r.buf))
+	deadline := time.Now().Add(maxWait)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for r.size < targetBytes && r.err == nil && !r.closed {
+		if ctx.Err() != nil {
+			return
+		}
+		rem := time.Until(deadline)
+		if rem <= 0 {
+			return
+		}
+		r.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			r.mu.Lock()
+			return
+		case <-time.After(min(rem, 25*time.Millisecond)):
+		}
+		r.mu.Lock()
+	}
 }
 
 // Close stops reading ahead and closes the source, which ends ffmpeg's

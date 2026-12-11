@@ -92,11 +92,11 @@ func appRoutes() []route {
 			},
 		},
 		{
-			id: routeSearch, pattern: "/search", title: "Search", heading: heading("Search"), nav: routeSearch, source: "Search results",
+			id: routeSearch, pattern: "/search", title: "Search", rail: &railEntry{label: "Search", action: keymap.Search, icon: m3.IconSearch, filled: m3.IconSearch}, heading: heading("Search"), nav: routeSearch, source: "Search results",
 			view: (*app).searchPage,
 		},
 		{
-			id: routeExplore, empty: emptyMessage{"Nothing to explore yet", "YouTube Music returned an empty page."}, pattern: "/explore", title: "Explore", rail: &railEntry{label: "Explore", action: keymap.Explore, icon: m3.IconExplore, filled: m3.IconExploreFilled}, heading: heading("Explore"), nav: routeExplore, source: "Explore",
+			id: routeExplore, empty: emptyMessage{"Nothing to explore yet", "YouTube Music returned an empty page."}, pattern: "/explore", title: "Discover", rail: &railEntry{label: "Discover", action: keymap.Explore, icon: m3.IconExplore, filled: m3.IconExploreFilled}, heading: heading("Discover"), nav: routeExplore, source: "Discover",
 			load: func(ctx context.Context, c *youtube.Client, _ string, _ func(*youtube.BrowseResult)) (*youtube.BrowseResult, error) {
 				return c.GetExplore(ctx)
 			},

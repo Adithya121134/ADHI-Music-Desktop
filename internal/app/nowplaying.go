@@ -286,7 +286,7 @@ func (a *app) nowPlayingMain(c *ui.Context, windowWidth, windowHeight float32) {
 			a.nowPlayingArtwork(c, 1024, artSize, 16)
 		}
 		ui.Column(c).FillWidth().MaxWidth(maxControlsW).Gap(controlsGap).Children(func() {
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+			ui.Row(c).FillWidth().MinHeight(54).AlignItems(ui.Center).Children(func() {
 				a.trackLineCentered(c, m3.TitleLarge, m3.BodyMedium, true).Grow(1)
 			})
 			a.scrubber(c)
@@ -598,7 +598,7 @@ func (a *app) sidePanel(c *ui.Context, wide, compactQueue bool) {
 		card.Padding(10, 0, 0)
 	}
 	if wide {
-		card.Grow(0.85).Basis(0).MinWidth(360).MaxWidth(640).Shrink(0)
+		card.Grow(0.85).Basis(0).MinWidth(360).MaxWidth(640).MinHeight(0).Shrink(0)
 	} else {
 		card.Grow(1).MinWidth(0).MinHeight(0)
 	}
@@ -793,14 +793,16 @@ func (a *app) queueView(c *ui.Context, compact bool) {
 	view := ui.List(c, list, q.rows(), func(row int) {
 		index, ok := q.trackAt(row)
 		if !ok {
-			height := float32(40)
-			topPadding := float32(8)
+			height := float32(44)
+			topPadding := float32(10)
 			if compact {
-				height = 32
-				topPadding = 4
+				height = 36
+				topPadding = 6
 			}
-			ui.Column(c).Height(height).Padding(topPadding, 8, 0).Justify(ui.Center).Background(sc.SurfaceContainerLow.Mix(sc.Surface, 0.1)).Children(func() {
-				m3.EmphasizedText(c, m3.TitleSmall, "Recommended").TextColor(sc.OnSurfaceVariant).SingleLine()
+			ui.Column(c).Height(height).Margin(6, 0, 4, 0).Padding(topPadding, 12, 6).Justify(ui.Center).
+				Background(sc.SurfaceContainerLow).
+				BorderWidth(1, 0, 1, 0).BorderColor(sc.Primary.Alpha(0.28)).Children(func() {
+				m3.EmphasizedText(c, m3.TitleSmall, "Recommended").TextColor(sc.Primary).SingleLine()
 			})
 			return
 		}
@@ -808,7 +810,7 @@ func (a *app) queueView(c *ui.Context, compact bool) {
 		o.calls, o.rowKey = a.queueRowCalls(q.at(index), o, row)
 		o.callsSet = true
 		a.songRow(c, q.at(index), q.items, o)
-	}).Grow(1).Padding(0, 8, listBottomPadding).FocusRing(false)
+	}).Grow(1).MinHeight(0).Clip().Padding(0, 8, listBottomPadding).FocusRing(false)
 	if index, ok := q.trackAt(a.nowPlaying.queueSelectionCursor); ok {
 		if view.Submitted() {
 			a.clearQueueSelection()

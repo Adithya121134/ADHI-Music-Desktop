@@ -220,10 +220,10 @@ func (a *app) signInDialog(c *ui.Context) {
 				})
 			})
 		}
-		m3.Text(c, m3.LabelSmall, "Echo Music saves the session in a file in its data folder that only your user can read. Sign out to remove Echo Music's saved copy.").
+		m3.Text(c, m3.LabelSmall, "ADHI Music saves the session in a file in its data folder that only your user can read. Sign out to remove ADHI Music's saved copy.").
 			TextColor(sc.OnSurfaceVariant.Alpha(0.75))
 		if s.hostAccess {
-			m3.Text(c, m3.BodyMedium, "To open your browser, Echo Music needs permission to start programs outside its Flatpak sandbox. Run this command, then restart Echo Music:").TextColor(sc.Error)
+			m3.Text(c, m3.BodyMedium, "To open your browser, ADHI Music needs permission to start programs outside its Flatpak sandbox. Run this command, then restart ADHI Music:").TextColor(sc.Error)
 			ui.Column(c).Padding(12, 16).Radius(m3.Large).Background(sc.SurfaceContainerHighest).Children(func() {
 				m3.Text(c, m3.BodyMedium, cookies.HostAccessCommand).TextColor(sc.OnSurface).Selectable()
 			})
@@ -254,7 +254,7 @@ func (a *app) signInAccountPicker(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	m3.Dialog(c, &s.open, 520, func() {
 		m3.EmphasizedText(c, m3.HeadlineSmall, "Choose your YouTube account")
-		m3.Text(c, m3.BodyMedium, "Choose the account or channel to use from "+s.source+". Echo Music remembers your choice.").TextColor(sc.OnSurfaceVariant)
+		m3.Text(c, m3.BodyMedium, "Choose the account or channel to use from "+s.source+". ADHI Music remembers your choice.").TextColor(sc.OnSurfaceVariant)
 		for i, account := range s.accounts {
 			row := ui.ButtonBase(c.Key("sign-in-account-" + strconv.Itoa(i)))
 			row.Height(72).PaddingX(16).Gap(12).AlignItems(ui.Center).Radius(m3.Medium).
@@ -276,7 +276,7 @@ func (a *app) signInAccountPicker(c *ui.Context) {
 			})
 			if row.Clicked() {
 				cookie := s.imported
-				a.trySignIn(sessionSource{channel: account.ChannelID, accountIndex: account.AccountIndex, browser: s.source, email: account.Email},
+				a.trySignIn(sessionSource{channel: account.ChannelID, accountIndex: account.AccountIndex, browser: s.source, email: account.Email, verifyEmail: true},
 					signInTimeout, func(context.Context) (string, error) { return cookie, nil })
 			}
 		}
