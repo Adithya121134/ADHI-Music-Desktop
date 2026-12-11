@@ -1,145 +1,132 @@
-<p align="center">
-  <img src="./assets/banner.png" alt="ADHI Music Desktop" />
-</p>
+# ADHI Music
 
-<h1 align="center">ADHI MUSIC</h1>
-<p align="center">
-  <strong>ADHI Music Desktop (v1.0.0)</strong> — <em>Intelligence. Without Boundaries.</em>
-</p>
+**A desktop music player built for a focused, modern listening
+experience.**
 
-<p align="center">
-  Native Go desktop music player with hardware-accelerated Liquid Glass UI, YouTube Music integration, and zero Electron overhead.
-</p>
+ADHI Music is a desktop music application with a dark visual identity,
+music discovery, library navigation, queue management, and a dedicated
+now-playing experience.
 
----
+> **Intelligence. Without Boundaries.**
 
-## Overview
+## Screenshots
 
-**ADHI Music Desktop** (`ADHI MUSIC`, v1.0.0 — *Intelligence. Without Boundaries.*) brings a native, ad-free YouTube Music experience to **Windows**, **macOS**, and **Linux**. Written in Go using `mygo`, it launches quickly, uses minimal memory, and integrates deeply with desktop surfaces like system tray / media controls, Discord Rich Presence, and a local MCP server.
+### Home --- Music discovery
 
-### Screenshots
+Browse song mixes and music collections from the home screen.
 
-| Full-Screen 3D Album Art | Full-Screen Synced Lyrics |
-| :---: | :---: |
-| ![Full-Screen 3D Album Art](./assets/full%20screen%20art.png) | ![Full-Screen Synced Lyrics](./assets/full%20screen%20lyrics.png) |
+![ADHI Music home screen](docs/screenshots/adhi-music-home.png)
 
----
+### Now Playing --- Playback and queue
 
-## Features
+View album artwork, playback controls, the upcoming queue, and the
+Lyrics and Related tabs.
 
-- **Native Go + Hardware UI**: Compiled native binary with GPU-accelerated rendering and fast cold starts across macOS, Windows, and Linux.
-- **MacBook Notch & Menu Bar Players**: Compact dynamic notch island with a wavy progress scrubber and live lyric line, plus a menu bar / tray mini player with Up Next queue controls.
-- **Full-Screen 3D Art & Synced Lyrics**: Switch between cursor-reactive 3D tilted album art with specular highlight and big left-aligned synced lyrics with click-to-seek navigation.
-- **Podcasts & Library Workspace**: Browse podcast shows, episodes, Explore, Home, Library, and Downloads from a unified left navigation rail and `⌘K` search bar.
-- **10-Band Equalizer & Audio Controls**: Real-time 10-band EQ (`31 Hz – 16 kHz`) with presets, loudness normalization, configurable track crossfade, playback speed, and audio output switching.
-- **Material You & Dynamic Themes**: Monochrome, Tonal Spot, Vibrant, Expressive, and Gradient Aurora palettes with album artwork color extraction and Matugen support.
-- **Offline Cache, Downloads & Listening Stats**: Automatic song caching, offline track downloads, on-device listening history & stats, Discord Rich Presence, and local MCP AI control.
-- **Echo Connect (LAN Continuity & Sync)**: Pair with Echo Music Android via a 6-digit code to hand off playback at the exact millisecond, remote-control either device, auto-login your Google account, and sync local playlists, Spotify playlists, and podcast progress every 5 minutes.
-- **Release Update Notifications**: Checks `EchoMusicApp/Desktop` release tags and opens [`desktop.echomusic.fun/update`](https://desktop.echomusic.fun/update) when a newer version is available.
+![ADHI Music now-playing
+screen](docs/screenshots/adhi-music-now-playing.webp)
 
----
+## Highlights
 
-## Echo Connect (LAN Continuity & Sync)
+-   **Music discovery:** Home screen with song mixes and curated music
+    collections.
+-   **Now Playing:** Dedicated playback view with prominent album
+    artwork and track information.
+-   **Queue management:** View upcoming tracks and clear the queue.
+-   **Lyrics panel:** A dedicated Lyrics tab alongside Up next and
+    Related.
+-   **Playback controls:** Play/pause, previous/next, shuffle, repeat,
+    seek, and volume controls.
+-   **Library navigation:** Access Home, Podcasts, Search, Discover,
+    Library, Downloads, and Settings.
+-   **Dark interface:** A dark desktop layout with a compact sidebar and
+    floating playback dock.
 
-**Echo Connect** pairs **Echo Music Desktop** with **[Echo Music (Android)](https://github.com/EchoMusicApp/Echo-Music)** over your local Wi-Fi network using mDNS (`_echomusic._tcp.`) and a local HTTP/1.1 JSON API — no external servers required.
+*Feature descriptions above are based on the supplied application
+screenshots. Availability and behavior may vary by build.*
 
-### Highlights
-- **Bidirectional 6-Digit Pairing**: Pair from **Settings → Echo Connect** on either Desktop or Android using a 60-second auto-refreshing 6-digit verification code.
-- **Automatic Google Account Sync**: Signs Desktop into your YouTube Music Google account automatically once paired.
-- **Local & Spotify Playlist Sync**: Syncs locally created playlists bidirectionally and brings your Android Spotify playlists into **Library → Spotify Playlists** (with on-demand YouTube Music playback resolution).
-- **5-Minute Background Sync & Force Sync**: Automatically syncs every 5 minutes and includes a **Force Sync** button plus timestamped **Sync Activity** logs.
-- **Live Playback Handoff & Remote Control**: Switch between **This Mac** and your paired phone directly from the playerbar **Echo Connect** button or **Now Playing** device picker, with live track mirroring, seeking, transport controls, and volume sync.
+## Technology
 
-📖 **Full Documentation**: See [docs/ECHO_CONNECT.md](./docs/ECHO_CONNECT.md) for setup instructions, sync behavior, API endpoints, and troubleshooting.
+The project is built as a native Go desktop application using the MyGo
+UI framework. The repository also includes supporting components for
+media playback and online media resolution.
 
----
+Known project technologies include:
 
-## Downloads
+-   Go
+-   MyGo
+-   FFmpeg
+-   yt-dlp
+-   Oto v3
+-   Windows desktop integration
 
-Prebuilt installers and packages are published directly on [GitHub Releases](https://github.com/EchoMusicApp/Desktop/releases/latest) and on [desktop.echomusic.fun](https://desktop.echomusic.fun/):
+## Requirements
 
-| Platform | Architecture | Formats |
-| --- | --- | --- |
-| **macOS** | Apple Silicon (`arm64`) / Intel (`amd64`) | `.dmg` |
-| **Windows** | `x64` (`amd64`) | `-setup-.exe`, `.zip` (Portable) |
-| **Linux** | `x86_64` (`amd64`) / `arm64` | `.AppImage`, `.deb`, `.rpm`, `.tar.gz`, `.flatpak` |
+For a Windows development environment, install the tools required by the
+project:
 
----
+-   Go toolchain
+-   MyGo CLI/tooling used by this repository
+-   FFmpeg
+-   yt-dlp
+-   Git
 
-## Keyboard Shortcuts
+Make sure `ffmpeg` and `yt-dlp` are available on your system `PATH` if
+you intend to use the media features that depend on them.
 
-| Action | Shortcut |
-| --- | --- |
-| Search songs, albums, artists, podcasts | `⌘K` / `⌘F` (or `Ctrl+K` / `Ctrl+F`) |
-| Home / Explore / Library | `⌘1` / `⌘2` / `⌘3` |
-| Open Settings | `⌘,` |
-| Refresh view | `⌘R` |
-| Close player panel / Full screen | `Esc` |
-| Zoom in / out / reset | `⌘=` / `⌘-` / `⌘0` |
+## Getting the source
 
----
+``` powershell
+git clone https://github.com/Adithya121134/ADHI-Music-Desktop.git
+cd ADHI-Music-Desktop
+git checkout adhi-rebranding
+```
 
-## Building from Source
+## Build
 
-### Prerequisites
+The repository includes a compatibility script for generating the Go
+modfile used by the project. From the repository root in PowerShell:
 
-- **Go** `1.27+` (see [go.mod](./go.mod))
-- `curl`, `tar`, and `unzip` for fetching bundled playback tools (`yt-dlp`, `ffmpeg`, `QuickJS`)
+``` powershell
+$modfile = powershell -ExecutionPolicy Bypass -File .\scripts\dux-go-modfile.ps1
+$env:GOFLAGS = "-modfile=$modfile"
+go build -ldflags="-H=windowsgui" -o "build\windows-amd64\ADHI Music.exe" .
+```
 
-### Steps
+Run the generated executable:
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/EchoMusicApp/Desktop.git
-   cd Desktop
-   ```
+``` powershell
+Start-Process ".\build\windows-amd64\ADHI Music.exe"
+```
 
-2. **Fetch platform media tools** *(optional for minimal builds that rely on system `PATH`)*
-   ```bash
-   ./scripts/fetch-tools.sh darwin-arm64
-   # Supported: darwin-arm64, darwin-amd64, windows-amd64, linux-amd64, linux-arm64
-   ```
+Build requirements and commands may change as the project evolves. Check
+the repository scripts and workflow files for the current release
+process.
 
-3. **Run tests**
-   ```bash
-   go test ./...
-   ```
+## Repository
 
-4. **Build the desktop bundle**
-   ```bash
-   go tool mygo build -platform darwin/arm64
-   ```
-   Output artifacts are written to `build/` (configured in [mygo.json](./mygo.json)).
+-   **GitHub:** https://github.com/Adithya121134/ADHI-Music-Desktop
+-   **Development branch:** `adhi-rebranding`
+-   **Upstream project:** https://github.com/EchoMusicApp/Desktop
 
----
+This project is based on the Echo Music Desktop codebase. Retain and
+review the repository's `LICENSE` and upstream attribution notices when
+using or redistributing the code.
 
-## Privacy & Security
+## Project status
 
-- **Privacy**: See [docs/PRIVACY.md](./docs/PRIVACY.md) for details on what stays local on your device and how the optional anonymous install ping works.
-- **Security**: See [SECURITY.md](./SECURITY.md) for vulnerability reporting instructions.
-- **Contributing**: See [CONTRIBUTING.md](./CONTRIBUTING.md) for development setup and pull request guidelines.
+The `adhi-rebranding` branch contains the ADHI Music rebranding and
+desktop improvements. A successful Git push confirms that the source
+changes are published; it does not, by itself, certify every feature,
+installer, or build on every Windows machine.
 
----
+## Contributing
 
-## Support
+1.  Fork the repository.
+2.  Create a feature branch.
+3.  Make a focused change and test it locally.
+4.  Open a pull request with a clear description and verification notes.
 
-- **Support development**: [support.iad1tya.cyou](https://support.iad1tya.cyou/) · [Buy Me a Coffee](https://buymeacoffee.com/iad1tya) · [GitHub Sponsors](https://github.com/sponsors/iad1tya)
+## License
 
----
-
-## Credits & Upstream
-
-**ADHI Music Desktop** is forked from **[Echo Music Desktop](https://github.com/EchoMusicApp/Desktop)**, which is built upon **[Meiro](https://github.com/elianiva/meiro)** by **[Dicha Zelianivan Arkana (`elianiva`)](https://github.com/elianiva)**. Special thanks to the Echo Music contributors and `@elianiva` for creating the native Go + `mygo` desktop foundation.
-
-- **Upstream Echo Music Desktop**: [github.com/EchoMusicApp/Desktop](https://github.com/EchoMusicApp/Desktop)
-- **Upstream Meiro Base**: [github.com/elianiva/meiro](https://github.com/elianiva/meiro)
-- **Echo Music Mobile App**: [github.com/EchoMusicApp/Echo-Music](https://github.com/EchoMusicApp/Echo-Music)
-
----
-
-## License & Legal
-
-- **License**: This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](./LICENSE). In accordance with GPL-3.0, upstream copyright and license notices are preserved, and any redistributed or modified versions must also be licensed under GPL-3.0.
-- **No Affiliation / Trademark Notice**: ADHI Music Desktop is an independent open-source project and is **not affiliated with, endorsed by, or sponsored by YouTube, YouTube Music, Google LLC, or Alphabet Inc.** "YouTube" and "YouTube Music" are trademarks of Google LLC; all album artwork, audio streams, and metadata belong to their respective copyright holders.
-- **User Responsibility**: By using this software, you agree to comply with YouTube's Terms of Service and all applicable copyright laws in your jurisdiction.
-- **Third-Party Tools**: Optional bundled media utilities include `yt-dlp` (Unlicense), `FFmpeg` (LGPL/GPL), and `QuickJS` (MIT).
+See the [`LICENSE`](LICENSE) file in this repository for the applicable
+license and terms.
